@@ -49,6 +49,43 @@ fn x25519_through_provider() {
     tally.finish();
 }
 
+/// The same all-zero rule inside X25519MLKEM768, on every side: the server
+/// answering a client share, the client completing with the server share, and
+/// the client falling back to the plain X25519 part (hybrid_component).
+#[test]
+fn hybrid_refuses_low_order_x25519_half() {
+    use rustls::crypto::ActiveKeyExchange;
+    use wycheproof::xdh::{TestName, TestSet};
+    let hybrid = group(NamedGroup::X25519MLKEM768);
+    let mut tally = Tally::new("X25519MLKEM768 low-order X25519 half (provider)");
+    for g in TestSet::load(TestName::X25519).unwrap().test_groups {
+        for t in g.tests {
+            if t.public_key.len() != 32 || t.shared_secret.iter().any(|b| *b != 0) {
+                continue;
+            }
+            // Server side: a real ML-KEM key, a low-order X25519 key.
+            let client = hybrid.start().unwrap();
+            let mut share = client.pub_key()[..1184].to_vec();
+            share.extend_from_slice(&t.public_key);
+            let server = hybrid.start_and_complete(&share).is_ok();
+            tally.check(t.tc_id, "server side", TestResult::Invalid, server);
+            // Client side: a real server answer whose X25519 half is low-order.
+            let client = hybrid.start().unwrap();
+            let mut answer = hybrid
+                .start_and_complete(client.pub_key())
+                .unwrap()
+                .pub_key;
+            answer[1088..].copy_from_slice(&t.public_key);
+            tally.check(t.tc_id, "client side", TestResult::Invalid, client.complete(&answer).is_ok());
+            // Client falling back to plain X25519.
+            let client: Box<dyn ActiveKeyExchange> = hybrid.start().unwrap();
+            let fallback = client.complete_hybrid_component(&t.public_key).is_ok();
+            tally.check(t.tc_id, "hybrid_component", TestResult::Invalid, fallback);
+        }
+    }
+    tally.finish();
+}
+
 /// Exact X25519 results (RFC 7748) on x25519-dalek, the crate the provider uses.
 #[test]
 fn x25519_exact_values() {
@@ -145,11 +182,15 @@ mod mlkem {
                     tally.check(t.tc_id, &t.comment, t.result, false);
                     continue;
                 };
-                let m = Array::try_from(t.msg.as_ref().unwrap().as_slice()).unwrap();
+                let (Some(m), Some(want_ct), Some(want_k)) =
+                    (t.msg.as_ref(), t.ct.as_ref(), t.shared_secret.as_ref())
+                else {
+                    tally.check(t.tc_id, &t.comment, t.result, true);
+                    continue;
+                };
+                let m = Array::try_from(m.as_slice()).unwrap();
                 let (ct, k) = ek.encapsulate_deterministic(&m);
-                let same = ct.as_slice() == t.ct.as_ref().unwrap().as_slice()
-                    && k.as_slice() == t.shared_secret.as_ref().unwrap().as_slice();
-                if same {
+                if ct.as_slice() == want_ct.as_slice() && k.as_slice() == want_k.as_slice() {
                     tally.check(t.tc_id, &t.comment, t.result, true);
                 } else {
                     tally.fail(t.tc_id, &t.comment, "wrong ciphertext or shared secret");
@@ -168,13 +209,18 @@ mod mlkem {
         let mut tally = Tally::new("ML-KEM-768 decaps");
         for g in TestSet::load(TestName::MlKem768).unwrap().test_groups {
             for t in g.tests {
-                let dk = DecapsulationKey768::from_seed(seed(t.seed.as_ref().unwrap()));
-                match dk.decapsulate_slice(t.ct.as_ref().unwrap()) {
-                    Ok(k) if k.as_slice() == t.shared_secret.as_ref().unwrap().as_slice() => {
+                let (Some(s), Some(ct)) = (t.seed.as_ref(), t.ct.as_ref()) else {
+                    tally.fail(t.tc_id, &t.comment, "vector has no seed or ciphertext");
+                    continue;
+                };
+                let dk = DecapsulationKey768::from_seed(seed(s));
+                match (dk.decapsulate_slice(ct), t.shared_secret.as_ref()) {
+                    (Ok(k), Some(want)) if k.as_slice() == want.as_slice() => {
                         tally.check(t.tc_id, &t.comment, t.result, true)
                     }
-                    Ok(_) => tally.fail(t.tc_id, &t.comment, "wrong shared secret"),
-                    Err(_) => tally.check(t.tc_id, &t.comment, t.result, false),
+                    (Ok(_), Some(_)) => tally.fail(t.tc_id, &t.comment, "wrong shared secret"),
+                    (Ok(_), None) => tally.check(t.tc_id, &t.comment, t.result, true),
+                    (Err(_), _) => tally.check(t.tc_id, &t.comment, t.result, false),
                 }
             }
         }

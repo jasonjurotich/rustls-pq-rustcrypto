@@ -60,5 +60,9 @@ alloc = ["pki-types/alloc", "aead/alloc", "ed25519-dalek/alloc"]
 zeroize = ["ed25519-dalek/zeroize", "x25519-dalek/zeroize"]
 
 [dev-dependencies]
-# Google Wycheproof vectors (incl. ML-KEM), test-only: tests/wycheproof.rs
+# Google Wycheproof vectors (incl. ML-KEM), test-only: tests/wycheproof_*.rs
 wycheproof = "0.7.0"
+# test-only: StaticSecret to check exact X25519 values (tests/wycheproof_kx.rs)
+x25519-dalek = { version = "3.0.0", default-features = false, features = ["static_secrets"] }
+# test-only: reads the NIST ACVP fixture (tests/nist_mlkem.rs)
+serde_json = "1"
