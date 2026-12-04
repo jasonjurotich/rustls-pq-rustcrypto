@@ -1,0 +1,20 @@
+rustls-pq-rustcrypto
+Copyright 2026 JJ INNOVATIVE RESULTS LLC (modifications)
+
+This product is a modified version of:
+
+  rustls-rustcrypto, Copyright the RustCrypto Developers
+  https://github.com/RustCrypto/rustls-rustcrypto
+  Licensed under MIT OR Apache-2.0.
+
+  oxitls-rustcrypto-provider (part of OxiTLS), Copyright COOLJAPAN OU
+  (Team Kitasan), https://github.com/cool-japan/oxitls, itself a fork of
+  rustls-rustcrypto. Licensed under MIT OR Apache-2.0.
+
+Modifications by JJ INNOVATIVE RESULTS LLC (2026):
+  - src/pq.rs: post-quantum hybrid key exchange X25519MLKEM768
+    (ML-KEM-768 + X25519), offered first in ALL_KX_GROUPS (src/kx.rs).
+  - Move to the current RustCrypto generation (aead 0.6, aes-gcm 0.11,
+    p256/p384 0.14, rsa 0.10, x25519-dalek/ed25519-dalek 3, ...).
+  - Advisory fixes: RUSTSEC-2026-0387, RUSTSEC-2026-0620, RUSTSEC-2024-0436.
+  - tests/pq_default.rs: the default provider must negotiate X25519MLKEM768.

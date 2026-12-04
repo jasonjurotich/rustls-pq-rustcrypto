@@ -1,0 +1,106 @@
+# rustls-pq-rustcrypto
+
+A pure-Rust [RustCrypto]-based `CryptoProvider` for [rustls] 0.23 that offers
+the **post-quantum hybrid key exchange X25519MLKEM768 first, by default**.
+
+- **Post-quantum by default.** Every TLS 1.3 handshake offers
+  X25519MLKEM768 (ML-KEM-768, NIST FIPS 203, combined with X25519; IANA
+  0x11ec, the same group browsers, Cloudflare and Google already negotiate).
+  Peers without ML-KEM fall back to X25519, P-256 or P-384 with no extra
+  round trip.
+- **Nothing but Rust.** No C, no `ring`, no `aws-lc`, no OpenSSL, no build
+  scripts compiling C. Cross-compiles anywhere Rust does (musl, iOS,
+  Android, WASI).
+- **Current RustCrypto generation, no known advisories.** Includes the fixes
+  for RUSTSEC-2026-0104 (rustls-webpki CRL panic: dependency removed),
+  RUSTSEC-2026-0387 (crypto-bigint), RUSTSEC-2026-0620 (curve25519-dalek)
+  and RUSTSEC-2024-0436 (`paste` replaced by `pastey`).
+
+## Why
+
+Traffic recorded today can be decrypted later once a large enough quantum
+computer exists ("harvest now, decrypt later"). The fix is a hybrid key
+exchange: an attacker must break **both** ML-KEM-768 and X25519. Until now
+the pure-Rust RustCrypto providers for rustls offered only classical groups;
+the providers that do offer X25519MLKEM768 rely on C or assembly
+(`aws-lc-rs`) or on assembly backends.
+
+## Use
+
+```toml
+[dependencies]
+rustls = { version = "0.23", default-features = false, features = ["std", "tls12"] }
+rustls-pq-rustcrypto = "0.1"
+```
+
+```rust
+fn main() {
+    // First thing in main: install the provider for the whole process.
+    rustls_pq_rustcrypto::provider()
+        .install_default()
+        .expect("no other provider installed");
+    // ... build ClientConfig / ServerConfig as usual.
+}
+```
+
+Check that a connection really used the post-quantum group:
+
+```rust,ignore
+let group = conn.negotiated_key_exchange_group().map(|g| g.name());
+assert_eq!(group, Some(rustls::NamedGroup::X25519MLKEM768));
+```
+
+## What it supports
+
+| | |
+|---|---|
+| Key exchange | **X25519MLKEM768** (TLS 1.3, first), X25519, P-256, P-384 |
+| Cipher suites | TLS 1.3: AES-256-GCM, AES-128-GCM, ChaCha20-Poly1305; TLS 1.2 (feature `tls12`): ECDHE with the same AEADs |
+| Signatures | ECDSA P-256/P-384, Ed25519, RSA-PSS, RSA PKCS#1 v1.5 |
+
+Signatures are classical. ML-DSA certificates are not yet issued by public
+certificate authorities; when rustls and the WebPKI support them, they will be
+added here.
+
+## ⚠️ What this is not
+
+**No formal audit.** Neither this crate nor the RustCrypto crates it builds on
+(including `ml-kem`) have been formally audited or FIPS-validated. The upstream
+`rustls-rustcrypto` README says so plainly, and so do we. If you need a
+validated module, use `aws-lc-rs` (FIPS) and accept its C code. What this
+crate gives you is post-quantum key exchange with nothing but Rust in the
+build, maintained against every published RustSec advisory.
+
+**Post-quantum protects the key exchange.** It stops "record now, decrypt
+later". It does not make certificate signatures post-quantum (see above).
+
+## Maintenance promise
+
+- We track upstream [`rustls-rustcrypto`] and
+  [`oxitls`](https://github.com/cool-japan/oxitls) and merge their changes.
+- Two rules never change: **nothing but Rust**, and **post-quantum key
+  exchange first by default**. A change that breaks either is not merged.
+- Every RustSec advisory in the dependency tree is fixed by updating or
+  replacing the dependency, never ignored.
+- When upstream ships the same post-quantum default, we will say so here and
+  point you to it. This crate exists to fill the gap, not to compete.
+
+## Origin and credit
+
+This is a fork of [`rustls-rustcrypto`] by the RustCrypto developers, by way
+of `oxitls-rustcrypto-provider` by COOLJAPAN OU (Team Kitasan). The
+post-quantum key exchange (`src/pq.rs`), the move to the current RustCrypto
+generation and the advisory fixes are by
+[JJ INNOVATIVE RESULTS LLC](https://jjir.org), which uses this crate in
+production. See `NOTICE`.
+
+Security reports: see [SECURITY.md](SECURITY.md).
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
+[MIT license](LICENSE-MIT) at your option, same as upstream.
+
+[RustCrypto]: https://github.com/RustCrypto
+[rustls]: https://github.com/rustls/rustls
+[`rustls-rustcrypto`]: https://github.com/RustCrypto/rustls-rustcrypto
