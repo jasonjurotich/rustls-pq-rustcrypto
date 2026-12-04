@@ -746,6 +746,7 @@ dependencies = [
  "rustls",
  "rustls-pki-types",
  "sec1",
+ "serde_json",
  "sha2",
  "signature",
  "wycheproof",

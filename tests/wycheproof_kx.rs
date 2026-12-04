@@ -139,8 +139,9 @@ mod mlkem {
     use ml_kem::{Decapsulate, DecapsulationKey768, EncapsulationKey768, KeyExport};
     use wycheproof::mlkem::{TestName, TestSet};
 
-    fn seed(bytes: &[u8]) -> ml_kem::Seed {
-        Array::try_from(bytes).expect("64-byte seed")
+    /// None for a seed of the wrong length (some vectors test exactly that).
+    fn seed(bytes: &[u8]) -> Option<ml_kem::Seed> {
+        Array::try_from(bytes).ok()
     }
 
     /// FIPS 203 ML-KEM.KeyGen from the seed (d ‖ z) gives the expected key.
@@ -149,7 +150,11 @@ mod mlkem {
         let mut tally = Tally::new("ML-KEM-768 keygen");
         for g in TestSet::load(TestName::MlKem768KeyGenSeed).unwrap().test_groups {
             for t in g.tests {
-                let dk = DecapsulationKey768::from_seed(seed(t.seed.as_ref().unwrap()));
+                let Some(s) = seed(t.seed.as_ref().unwrap()) else {
+                    tally.check(t.tc_id, &t.comment, t.result, false);
+                    continue;
+                };
+                let dk = DecapsulationKey768::from_seed(s);
                 let ek = dk.encapsulation_key().to_bytes();
                 let accepted = ek.as_slice() == t.encaps_key.as_ref().unwrap().as_slice();
                 tally.check(t.tc_id, &t.comment, t.result, accepted);
@@ -213,7 +218,11 @@ mod mlkem {
                     tally.fail(t.tc_id, &t.comment, "vector has no seed or ciphertext");
                     continue;
                 };
-                let dk = DecapsulationKey768::from_seed(seed(s));
+                let Some(s) = seed(s) else {
+                    tally.check(t.tc_id, &t.comment, t.result, false);
+                    continue;
+                };
+                let dk = DecapsulationKey768::from_seed(s);
                 match (dk.decapsulate_slice(ct), t.shared_secret.as_ref()) {
                     (Ok(k), Some(want)) if k.as_slice() == want.as_slice() => {
                         tally.check(t.tc_id, &t.comment, t.result, true)

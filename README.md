@@ -62,6 +62,22 @@ Signatures are classical. ML-DSA certificates are not yet issued by public
 certificate authorities; when rustls and the WebPKI support them, they will be
 added here.
 
+## Tested against public test vectors
+
+Every release runs, in `cargo test`:
+
+| Suite | What | Vectors |
+|---|---|---|
+| [Google Wycheproof](https://github.com/C2SP/wycheproof) (via the [`wycheproof`](https://crates.io/crates/wycheproof) crate) | ECDSA P-256/P-384, Ed25519, RSA PKCS#1 v1.5 and PSS (2048–4096), through this provider's own verifiers | 4,726 |
+| Google Wycheproof | X25519, P-256/P-384 ECDH and the X25519MLKEM768 key shares, through this provider's key exchange; exact X25519 and ML-KEM-768 values | 3,105 |
+| Google Wycheproof | HKDF-SHA256/384 through the provider's TLS 1.3 key schedule; AES-GCM and ChaCha20-Poly1305 | 618 |
+| [NIST ACVP](https://github.com/usnistgov/ACVP-Server) ML-KEM-768 (FIPS 203) | key generation, encapsulation, decapsulation, encapsulation- and decapsulation-key checks (fixture with source commit in `tests/fixtures/acvp_mlkem768.json`) | 80 |
+| Randomized robustness (`tests/robustness.rs`) | random signatures, key shares and TLS records of random length: must never verify, decrypt or panic | 3,000 rounds (more: `ROBUSTNESS_ITERS`) |
+
+All pass. Running Wycheproof found one real gap, fixed in 0.1.2: an all-zero
+X25519 result from a low-order peer key was accepted (RFC 8446 §7.4.2 says the
+handshake MUST abort). These tests are not an audit; see below.
+
 ## ⚠️ What this is not
 
 **No formal audit.** Neither this crate nor the RustCrypto crates it builds on

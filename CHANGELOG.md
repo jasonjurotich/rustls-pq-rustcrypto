@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.2 (2026-12-04)
+
+- Security: an all-zero X25519 shared secret (a low-order peer key) now aborts
+  the handshake, in plain X25519 and in both halves of X25519MLKEM768 (server
+  answer, client completion and the X25519 fallback), as RFC 8446 §7.4.2
+  requires and rustls's ring / aws-lc-rs providers do. Found by the new
+  Wycheproof run.
+- Tests: Google Wycheproof (8,449 vectors through the provider's own
+  verifiers, key exchange and key schedule, plus the AEAD and ML-KEM
+  primitives it uses), NIST ACVP ML-KEM-768 (80 vectors) and a randomized
+  robustness test. See the README table.
+
 ## 0.1.1 (2026-12-04)
 
 Hardening of code inherited from upstream rustls-rustcrypto, each with a test:
