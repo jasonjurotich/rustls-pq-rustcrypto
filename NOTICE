@@ -18,3 +18,5 @@ Modifications by JJ INNOVATIVE RESULTS LLC (2026):
     p256/p384 0.14, rsa 0.10, x25519-dalek/ed25519-dalek 3, ...).
   - Advisory fixes: RUSTSEC-2026-0387, RUSTSEC-2026-0620, RUSTSEC-2024-0436.
   - tests/pq_default.rs: the default provider must negotiate X25519MLKEM768.
+  - Hardening (0.1.1): AES-GCM confidentiality limit 2^24, RSA modulus
+    2048-8192 bits, TLS 1.2 ChaCha20 short-record check.
