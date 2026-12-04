@@ -60,3 +60,5 @@ alloc = ["pki-types/alloc", "aead/alloc", "ed25519-dalek/alloc"]
 zeroize = ["ed25519-dalek/zeroize", "x25519-dalek/zeroize"]
 
 [dev-dependencies]
+# Google Wycheproof vectors (incl. ML-KEM), test-only: tests/wycheproof.rs
+wycheproof = "0.7.0"
