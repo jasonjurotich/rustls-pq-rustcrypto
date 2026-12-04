@@ -33,11 +33,13 @@ impl crypto::ActiveKeyExchange for X25519KeyExchange {
         let peer_array: [u8; 32] = peer
             .try_into()
             .map_err(|_| rustls::Error::from(rustls::PeerMisbehaved::InvalidKeyShare))?;
-        Ok(self
-            .priv_key
-            .diffie_hellman(&peer_array.into())
-            .as_ref()
-            .into())
+        let ss = self.priv_key.diffie_hellman(&peer_array.into());
+        // RFC 8446 §7.4.2: an all-zero X25519 result (a low-order peer key)
+        // MUST abort the handshake, as rustls's ring / aws-lc-rs providers do.
+        if !ss.was_contributory() {
+            return Err(rustls::PeerMisbehaved::InvalidKeyShare.into());
+        }
+        Ok(ss.as_ref().into())
     }
 
     fn pub_key(&self) -> &[u8] {
