@@ -46,19 +46,6 @@ fn peer_x25519(bytes: &[u8]) -> Result<PublicKey, Error> {
     Ok(PublicKey::from(arr))
 }
 
-/// X25519 with the RFC 8446 §7.4.2 check: an all-zero result (low-order peer
-/// key) aborts the handshake instead of silently weakening the hybrid secret.
-fn x25519_agree(
-    ours: EphemeralSecret,
-    peer: &[u8],
-) -> Result<x25519_dalek::SharedSecret, Error> {
-    let ss = ours.diffie_hellman(&peer_x25519(peer)?);
-    if !ss.was_contributory() {
-        return Err(bad_share());
-    }
-    Ok(ss)
-}
-
 #[derive(Debug)]
 pub struct X25519MlKem768;
 
@@ -83,7 +70,7 @@ impl SupportedKxGroup for X25519MlKem768 {
         let (ct, kem_ss) = ek.encapsulate();
         let x_priv = x25519_secret();
         let x_pub = PublicKey::from(&x_priv);
-        let x_ss = x25519_agree(x_priv, x_bytes)?;
+        let x_ss = x_priv.diffie_hellman(&peer_x25519(x_bytes)?);
         let mut pub_key = Vec::with_capacity(SERVER_SHARE_LEN);
         pub_key.extend_from_slice(ct.as_ref());
         pub_key.extend_from_slice(x_pub.as_bytes());
@@ -119,7 +106,7 @@ impl ActiveKeyExchange for Active {
         }
         let (ct, x_bytes) = peer.split_at(CT_LEN);
         let kem_ss = self.dk.decapsulate_slice(ct).map_err(|_| bad_share())?;
-        let x_ss = x25519_agree(self.x_priv, x_bytes)?;
+        let x_ss = self.x_priv.diffie_hellman(&peer_x25519(x_bytes)?);
         let mut secret = Vec::with_capacity(64);
         secret.extend_from_slice(kem_ss.as_ref());
         secret.extend_from_slice(x_ss.as_bytes());
@@ -133,7 +120,7 @@ impl ActiveKeyExchange for Active {
     }
 
     fn complete_hybrid_component(self: Box<Self>, peer: &[u8]) -> Result<SharedSecret, Error> {
-        let ss = x25519_agree(self.x_priv, peer)?;
+        let ss = self.x_priv.diffie_hellman(&peer_x25519(peer)?);
         Ok(SharedSecret::from(ss.as_bytes() as &[u8]))
     }
 
