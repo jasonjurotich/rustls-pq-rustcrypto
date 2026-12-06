@@ -305,10 +305,12 @@ impl quic::PacketKey for PacketKey {
             .decrypt_in_place(&nonce, aad, &mut payload_)
             .map_err(|_| rustls::Error::DecryptError)?;
 
-        // Unfortunately the lifetime bound on decrypt_in_place sucks
-        payload.copy_from_slice(&payload_);
-
+        // JJIR FIX (0.1.4, found by review): decrypt_in_place strips the tag, so
+        // payload_ is tag_len shorter than payload; copying the whole slice
+        // panicked on every valid packet. Copy the plaintext part only.
         let plain_len = payload_len - self.tag_len();
+        debug_assert_eq!(payload_.len(), plain_len);
+        payload[..plain_len].copy_from_slice(&payload_);
         Ok(&payload[..plain_len])
     }
 

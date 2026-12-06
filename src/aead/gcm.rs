@@ -53,7 +53,8 @@ macro_rules! impl_gcm_tls13 {
                     key: AeadKey,
                     iv: cipher::Iv,
                 ) -> Result<ConnectionTrafficSecrets, cipher::UnsupportedOperationError> {
-                    Ok(ConnectionTrafficSecrets::Aes256Gcm { key, iv })
+                    // JJIR FIX (0.1.4): the variant follows the suite (was always Aes256Gcm).
+                    Ok(ConnectionTrafficSecrets::$name { key, iv })
                 }
             }
 
@@ -142,12 +143,20 @@ macro_rules! impl_gcm_tls12 {
                     &self,
                     key: AeadKey,
                     iv: &[u8],
-                    _explicit: &[u8],
+                    explicit: &[u8],
                 ) -> Result<ConnectionTrafficSecrets, cipher::UnsupportedOperationError> {
-                    Ok(ConnectionTrafficSecrets::Aes128Gcm {
-                        key,
-                        iv: Iv::new(iv[..].try_into().unwrap()),
-                    })
+                    // JJIR FIX (0.1.4, found by review): the variant follows the
+                    // suite (was always Aes128Gcm), and the 12-byte nonce is the
+                    // 4-byte fixed IV followed by the 8-byte explicit nonce (as
+                    // rustls's own providers build it); the old code unwrapped a
+                    // 4-byte slice into 12 bytes and panicked on every call.
+                    if iv.len() != 4 || explicit.len() != 8 {
+                        return Err(cipher::UnsupportedOperationError);
+                    }
+                    let mut n = [0u8; 12];
+                    n[..4].copy_from_slice(iv);
+                    n[4..].copy_from_slice(explicit);
+                    Ok(ConnectionTrafficSecrets::$name { key, iv: Iv::new(n) })
                 }
             }
 

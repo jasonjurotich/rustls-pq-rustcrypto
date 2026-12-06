@@ -6,7 +6,7 @@
 # no known advisories, nothing but Rust compiled. See README.md and NOTICE.
 [package]
 name = "rustls-pq-rustcrypto"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2021"
 rust-version = "1.89"
 authors = [
@@ -59,7 +59,7 @@ logging = ["rustls/logging"]
 tls12 = ["rustls/tls12"]
 std = ["alloc", "pki-types/std", "rustls/std", "rsa/std"]
 alloc = ["pki-types/alloc", "aead/alloc", "ed25519-dalek/alloc"]
-zeroize = ["ed25519-dalek/zeroize", "x25519-dalek/zeroize"]
+zeroize = ["ed25519-dalek/zeroize", "x25519-dalek/zeroize", "ml-kem/zeroize"]
 
 [dev-dependencies]
 # Google Wycheproof vectors (incl. ML-KEM), test-only: tests/wycheproof_*.rs

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.4 (2026-12-06)
+
+Fixes from an outside code review of 0.1.3. None reach a default TLS connection
+(QUIC is not offered by `provider()`; the others are key export and zeroing),
+so no hurry to update, but each was a real bug inherited from upstream
+rustls-rustcrypto, now with a regression test (`tests/review_fixes.rs`):
+
+- QUIC `PacketKey::decrypt_in_place` panicked on every valid packet (copied the
+  tag-length buffer back into a slice of a different length).
+- `extract_keys` (kTLS / `extract_secrets`) reported the wrong cipher: TLS 1.3
+  AES-128-GCM as AES-256, TLS 1.2 AES-256-GCM as AES-128; and TLS 1.2 AES-GCM
+  panicked building the nonce (now fixed IV ‖ explicit nonce, as in rustls).
+- Feature `zeroize` now also zeroes ML-KEM decapsulation keys on drop.
+- `deny.toml`: the inherited advisory ignore list was stale; it is now empty
+  and `cargo deny check` passes.
+- README: for a fixed TLS policy, install `provider_with(Standby::OFF)`
+  instead of `provider()`, which reads the standby env switches.
+
 ## 0.1.3 (2026-12-06)
 
 Standby post-quantum switches, OFF by default: nothing changes for existing

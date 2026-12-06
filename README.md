@@ -73,7 +73,10 @@ exactly the 0.1.2 provider.
 | `mlkem_only` | `RUSTLS_PQ_MLKEM_ONLY=1` | key exchange ML-KEM-1024 first, then X25519MLKEM768, and **no classical-only group** (TLS 1.3 only; a peer without ML-KEM fails) |
 
 `provider()` reads the env switches, so a running service can be flipped
-without a rebuild. In code:
+without a rebuild. If your process environment is not fully under your
+control, or you want a policy fixed at build time, install
+`provider_with(Standby::OFF)` (or an explicit `Standby`) instead: then no
+environment variable can change it. In code:
 
 ```rust
 use rustls_pq_rustcrypto::{provider_with, Standby};

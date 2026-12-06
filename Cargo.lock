@@ -492,6 +492,7 @@ dependencies = [
  "rand_core",
  "sha3",
  "shake",
+ "zeroize",
 ]
 
 [[package]]
@@ -503,6 +504,7 @@ dependencies = [
  "ctutils",
  "hybrid-array",
  "num-traits",
+ "zeroize",
 ]
 
 [[package]]
@@ -737,7 +739,7 @@ dependencies = [
 
 [[package]]
 name = "rustls-pq-rustcrypto"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "aead",
  "aes-gcm",
