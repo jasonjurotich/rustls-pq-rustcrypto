@@ -39,7 +39,9 @@ impl TryFrom<&PrivateKeyDer<'_>> for RsaSigningKey {
         // key used to load and then fail every RSA-PSS-SHA512 handshake.
         let pkey = pkey.and_then(|k| {
             use rsa::traits::PublicKeyParts;
-            let bits = k.size() * 8;
+            // JJIR FIX (0.1.6, review 2): exact modulus bits, as verify/rsa.rs
+            // counts them (bytes x 8 let 2041-2047-bit keys load).
+            let bits = k.n().bit_width();
             if (2048..=8192).contains(&bits) {
                 Ok(k)
             } else {

@@ -42,11 +42,13 @@ impl SupportedKxGroup for MlKem1024Kx {
         }
         let ek_arr = ml_kem::array::Array::try_from(peer).map_err(|_| bad_share())?;
         let ek = EncapsulationKey1024::new(&ek_arr).map_err(|_| bad_share())?;
-        let (ct, ss) = ek.encapsulate();
+        let (ct, mut ss) = ek.encapsulate();
+        let secret = SharedSecret::from(ss.as_ref() as &[u8]);
+        crate::pq::wipe(ss.as_mut());
         Ok(CompletedKeyExchange {
             group: NamedGroup::MLKEM1024,
             pub_key: AsRef::<[u8]>::as_ref(&ct).to_vec(),
-            secret: SharedSecret::from(ss.as_ref() as &[u8]),
+            secret,
         })
     }
 
@@ -69,8 +71,10 @@ impl ActiveKeyExchange for Active {
         if peer.len() != CT_LEN {
             return Err(bad_share());
         }
-        let ss = self.dk.decapsulate_slice(peer).map_err(|_| bad_share())?;
-        Ok(SharedSecret::from(ss.as_ref() as &[u8]))
+        let mut ss = self.dk.decapsulate_slice(peer).map_err(|_| bad_share())?;
+        let secret = SharedSecret::from(ss.as_ref() as &[u8]);
+        crate::pq::wipe(ss.as_mut());
+        Ok(secret)
     }
 
     fn pub_key(&self) -> &[u8] {

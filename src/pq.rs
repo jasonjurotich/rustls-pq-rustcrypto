@@ -33,6 +33,15 @@ const X_LEN: usize = 32;
 const CLIENT_SHARE_LEN: usize = EK_LEN + X_LEN;
 const SERVER_SHARE_LEN: usize = CT_LEN + X_LEN;
 
+/// JJIR FIX (0.1.6, review 2): wipe an ML-KEM shared secret once it has been
+/// copied into the SharedSecret (which rustls zeroes itself).
+pub(crate) fn wipe(bytes: &mut [u8]) {
+    #[cfg(feature = "zeroize")]
+    zeroize::Zeroize::zeroize(bytes);
+    #[cfg(not(feature = "zeroize"))]
+    let _ = bytes;
+}
+
 fn bad_share() -> Error {
     Error::PeerMisbehaved(PeerMisbehaved::InvalidKeyShare)
 }
@@ -80,7 +89,7 @@ impl SupportedKxGroup for X25519MlKem768 {
         let (ek_bytes, x_bytes) = peer.split_at(EK_LEN);
         let ek_arr = ml_kem::array::Array::try_from(ek_bytes).map_err(|_| bad_share())?;
         let ek = EncapsulationKey768::new(&ek_arr).map_err(|_| bad_share())?;
-        let (ct, kem_ss) = ek.encapsulate();
+        let (ct, mut kem_ss) = ek.encapsulate();
         let x_priv = x25519_secret();
         let x_pub = PublicKey::from(&x_priv);
         let x_ss = x25519_agree(x_priv, x_bytes)?;
@@ -89,6 +98,7 @@ impl SupportedKxGroup for X25519MlKem768 {
         pub_key.extend_from_slice(x_pub.as_bytes());
         let mut secret = Vec::with_capacity(64);
         secret.extend_from_slice(kem_ss.as_ref());
+        wipe(kem_ss.as_mut());
         secret.extend_from_slice(x_ss.as_bytes());
         Ok(CompletedKeyExchange {
             group: NamedGroup::X25519MLKEM768,
@@ -118,10 +128,11 @@ impl ActiveKeyExchange for Active {
             return Err(bad_share());
         }
         let (ct, x_bytes) = peer.split_at(CT_LEN);
-        let kem_ss = self.dk.decapsulate_slice(ct).map_err(|_| bad_share())?;
+        let mut kem_ss = self.dk.decapsulate_slice(ct).map_err(|_| bad_share())?;
         let x_ss = x25519_agree(self.x_priv, x_bytes)?;
         let mut secret = Vec::with_capacity(64);
         secret.extend_from_slice(kem_ss.as_ref());
+        wipe(kem_ss.as_mut());
         secret.extend_from_slice(x_ss.as_bytes());
         Ok(SharedSecret::from(secret))
     }

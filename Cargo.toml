@@ -6,7 +6,7 @@
 # no known advisories, nothing but Rust compiled. See README.md and NOTICE.
 [package]
 name = "rustls-pq-rustcrypto"
-version = "0.1.5"
+version = "0.1.6"
 edition = "2021"
 rust-version = "1.89"
 authors = [
@@ -23,6 +23,8 @@ keywords = ["rustls", "tls", "post-quantum", "ml-kem", "rustcrypto"]
 exclude = ["tests/fixtures/README.md"]
 
 [dependencies]
+# Wipes ML-KEM shared secrets after use (feature `zeroize`, default on).
+zeroize = { version = "1", default-features = false, optional = true }
 aead = { version = "0.6.1", default-features = false }
 aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc"] }
 chacha20 = { version = "0.10.2", default-features = false, features = ["cipher"] }
@@ -59,7 +61,9 @@ logging = ["rustls/logging"]
 tls12 = ["rustls/tls12"]
 std = ["alloc", "pki-types/std", "rustls/std", "rsa/std"]
 alloc = ["pki-types/alloc", "aead/alloc", "ed25519-dalek/alloc"]
-zeroize = ["ed25519-dalek/zeroize", "x25519-dalek/zeroize", "ml-kem/zeroize"]
+# JJIR FIX (0.1.6, review 2): also the traffic-key ciphers (AES round keys,
+# GHASH key, ChaCha keys) and the ML-KEM shared secrets.
+zeroize = ["dep:zeroize", "ed25519-dalek/zeroize", "x25519-dalek/zeroize", "ml-kem/zeroize", "aes-gcm/zeroize", "chacha20poly1305/zeroize", "chacha20/zeroize"]
 
 [dev-dependencies]
 # Google Wycheproof vectors (incl. ML-KEM), test-only: tests/wycheproof_*.rs

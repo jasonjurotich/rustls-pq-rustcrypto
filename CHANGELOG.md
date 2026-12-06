@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.6 (2026-12-06)
+
+Fixes from a second, complete independent review (every file, Cargo.toml
+included, each finding confirmed by a failing test, `tests/review2_fixes.rs`):
+
+- Feature `zeroize` (default) now also wipes the traffic-key ciphers (AES-GCM
+  round and GHASH keys, ChaCha20-Poly1305 and ChaCha20 keys) on drop, and the
+  ML-KEM shared secrets after use. Affects every connection.
+- RSA signing keys are measured in exact bits (2041-2047-bit keys loaded and
+  then failed every handshake).
+- QUIC (not offered by `provider()`): ChaCha20 header protection gives the
+  RFC 9001 mask for every counter, including 0xffffffff (0.1.5 returned an
+  error there, which quinn unwraps).
+
 ## 0.1.5 (2026-12-06)
 
 Fixes from a full independent review of every file (inherited code

@@ -20,8 +20,9 @@ use aes_gcm::aes::{cipher::BlockCipherEncrypt, Aes128, Aes256, Block as AesBlock
 
 // ── ChaCha20 stream cipher ────────────────────────────────────────────────────
 use chacha20::{
-    cipher::{KeyIvInit, StreamCipher, StreamCipherSeek},
-    ChaCha20 as ChaCha20Core,
+    cipher::{KeyIvInit, StreamCipherCore},
+    variants::Ietf,
+    ChaChaCore, R20,
 };
 
 /// Size of the header-protection sample in bytes (RFC 9001 §5.4.2).
@@ -140,23 +141,17 @@ impl HeaderProtectionKey {
                     .try_into()
                     .map_err(|_| Error::General("invariant: key >= 32 bytes".into()))?;
 
-                let mut stream = ChaCha20Core::new(key_array.into(), nonce_bytes.into());
-
-                // `seek` takes a byte offset; each block is 64 bytes.
-                // The counter in RFC 9001 §5.4.4 is a block counter.
-                let byte_offset: u64 = u64::from(counter).checked_mul(64).ok_or_else(|| {
-                    Error::General("QUIC header protection: counter overflow".into())
-                })?;
-                stream
-                    .try_seek(byte_offset)
-                    .map_err(|_| Error::General("QUIC header protection: seek failed".into()))?;
-
-                // JJIR FIX (0.1.5, review): the counter is the peer's sample, so
-                // counter = u32::MAX leaves no block and apply_keystream panicked.
+                // JJIR FIX (0.1.6, review 2): RFC 9001 §5.4.4 allows EVERY
+                // 32-bit counter, and the counter is the peer's unauthenticated
+                // sample. The stream API treats block 0xffffffff as past the end
+                // (0.1.4 panicked there, 0.1.5 returned an error that quinn
+                // unwraps); computing that one block from the core works for all.
+                let mut core = ChaChaCore::<R20, Ietf>::new(key_array.into(), nonce_bytes.into());
+                core.set_block_pos(counter);
+                let mut block = Default::default();
+                core.write_keystream_block(&mut block);
                 let mut mask = [0u8; MASK_LEN];
-                stream
-                    .try_apply_keystream(&mut mask)
-                    .map_err(|_| Error::General("QUIC header protection: keystream end".into()))?;
+                mask.copy_from_slice(&block[..MASK_LEN]);
                 Ok(mask)
             }
         }
