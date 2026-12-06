@@ -1,4 +1,5 @@
-# rustls-pq-rustcrypto
+| Google Wycheproof | ML-DSA-44/65/87 verify (empty context, as TLS and X.509 use it), through the standby ML-DSA verifiers | 610 |
+| Google Wycheproof | HKDF# rustls-pq-rustcrypto
 
 A pure-Rust [RustCrypto]-based `CryptoProvider` for [rustls] 0.23 that offers
 the **post-quantum hybrid key exchange X25519MLKEM768 first, by default**.
@@ -34,13 +35,11 @@ rustls-pq-rustcrypto = "0.1"
 ```
 
 ```rust
-fn main() {
-    // First thing in main: install the provider for the whole process.
-    rustls_pq_rustcrypto::provider()
-        .install_default()
-        .expect("no other provider installed");
-    // ... build ClientConfig / ServerConfig as usual.
-}
+// First thing in main: install the provider for the whole process.
+rustls_pq_rustcrypto::provider()
+    .install_default()
+    .expect("no other provider installed");
+// ... build ClientConfig / ServerConfig as usual.
 ```
 
 Check that a connection really used the post-quantum group:
@@ -58,9 +57,29 @@ assert_eq!(group, Some(rustls::NamedGroup::X25519MLKEM768));
 | Cipher suites | TLS 1.3: AES-256-GCM, AES-128-GCM, ChaCha20-Poly1305; TLS 1.2 (feature `tls12`): ECDHE with the same AEADs |
 | Signatures | ECDSA P-256/P-384, Ed25519, RSA-PSS, RSA PKCS#1 v1.5 |
 
-Signatures are classical. ML-DSA certificates are not yet issued by public
-certificate authorities; when rustls and the WebPKI support them, they will be
-added here.
+Signatures are classical by default. ML-DSA certificates are not yet issued by
+public certificate authorities; ML-DSA verification is built in as a standby
+switch (below).
+
+## Standby switches (0.1.3, OFF by default)
+
+Two post-quantum options are compiled in but switched off, so the day one is
+needed it is a setting, not a new release. With both off the provider is
+exactly the 0.1.2 provider.
+
+| Switch | Env (std) | Turns on |
+|---|---|---|
+| `mldsa_certs` | `RUSTLS_PQ_MLDSA_CERTS=1` | ML-DSA-44/65/87 certificate and handshake signature verification (FIPS 204, RFC 9881, draft-ietf-tls-mldsa) |
+| `mlkem_only` | `RUSTLS_PQ_MLKEM_ONLY=1` | key exchange ML-KEM-1024 first, then X25519MLKEM768, and **no classical-only group** (TLS 1.3 only; a peer without ML-KEM fails) |
+
+`provider()` reads the env switches, so a running service can be flipped
+without a rebuild. In code:
+
+```rust
+use rustls_pq_rustcrypto::{provider_with, Standby};
+let p = provider_with(Standby { mldsa_certs: true, ..Standby::OFF });
+# let _ = p;
+```
 
 ## Tested against public test vectors
 

@@ -6,7 +6,7 @@
 # no known advisories, nothing but Rust compiled. See README.md and NOTICE.
 [package]
 name = "rustls-pq-rustcrypto"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 rust-version = "1.89"
 authors = [
@@ -49,6 +49,8 @@ signature = { version = "3.0.0", default-features = false, features = ["rand_cor
 x25519-dalek = { version = "3.0.0", default-features = false }
 # JJIR PATCH (2026-12-02): ML-KEM-768 (FIPS 203, pure Rust) for the default
 # post-quantum hybrid key exchange X25519MLKEM768 (src/pq.rs).
+# JJIR STANDBY (2026-12-06): ML-DSA certificate verification, OFF unless switched on (standby.rs).
+ml-dsa = { version = "0.1.2", default-features = false }
 ml-kem = { version = "0.3.4", default-features = false, features = ["alloc", "getrandom"] }
 
 [features]

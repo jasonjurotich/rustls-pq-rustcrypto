@@ -32,7 +32,7 @@ impl Rng {
     /// Mostly random lengths, but often exactly the length the code expects,
     /// so the inner parsing (not only the length check) gets exercised.
     fn shaped(&mut self, lens: &[usize], max: usize) -> Vec<u8> {
-        if self.next() % 2 == 0 {
+        if self.next().is_multiple_of(2) {
             let len = lens[(self.next() as usize) % lens.len()];
             (0..len).map(|_| self.next() as u8).collect()
         } else {
@@ -114,6 +114,35 @@ fn random_records_never_decrypt_and_never_panic() {
                 _ => true,
             };
             assert!(refused, "{:?} decrypted a random record", suite.suite());
+        }
+    }
+}
+
+#[test]
+fn standby_switches_random_input_never_verifies_and_never_panics() {
+    let p = rustls_pq_rustcrypto::provider_with(rustls_pq_rustcrypto::Standby {
+        mldsa_certs: true,
+        mlkem_only: true,
+    });
+    let mut rng = Rng(0x5eed_0004);
+    // ML-DSA-44/65/87 public keys and signatures; ML-KEM-1024 key and ciphertext.
+    let pk_lens = [1312, 1952, 2592];
+    let sig_lens = [2420, 3309, 4627];
+    for _ in 0..iters() / 10 {
+        for v in p.signature_verification_algorithms.all {
+            let pk = rng.shaped(&pk_lens, 2700);
+            let msg = rng.bytes(200);
+            let sig = rng.shaped(&sig_lens, 4700);
+            assert!(
+                v.verify_signature(&pk, &msg, &sig).is_err(),
+                "{v:?} verified random bytes"
+            );
+        }
+        for g in &p.kx_groups {
+            let peer = rng.shaped(&[1568, 1216, 1120], 1700);
+            let _ = g.start().unwrap().complete(&peer);
+            let peer = rng.shaped(&[1568, 1216, 1120], 1700);
+            let _ = g.start_and_complete(&peer);
         }
     }
 }

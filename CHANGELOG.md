@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.3 (2026-12-06)
+
+Standby post-quantum switches, OFF by default: nothing changes for existing
+users until one is switched on (in code with `provider_with(Standby { .. })`,
+or without a rebuild with `RUSTLS_PQ_MLDSA_CERTS=1` / `RUSTLS_PQ_MLKEM_ONLY=1`).
+
+- `mldsa_certs`: ML-DSA-44/65/87 verification for certificates and TLS 1.3
+  handshake signatures (RustCrypto `ml-dsa`, pure Rust). Tested with the 610
+  Google Wycheproof ML-DSA verify vectors that use the empty context.
+- `mlkem_only`: ML-KEM-1024 key exchange (NamedGroup 0x0202) first, then
+  X25519MLKEM768, and no classical-only group.
+- Tests: handshakes in every switch combination, env switches, random-input
+  robustness for the new verifiers and key exchange.
+- README example no longer wraps the doctest in `fn main` (clippy).
+
 ## 0.1.2 (2026-12-04)
 
 - Security: an all-zero X25519 shared secret (a low-order peer key) now aborts

@@ -51,7 +51,15 @@ use rustls::SignatureScheme;
 #[derive(Debug)]
 pub struct Provider;
 
+/// The provider: X25519MLKEM768 first. The standby post-quantum switches
+/// (standby.rs) are OFF unless `RUSTLS_PQ_MLDSA_CERTS` / `RUSTLS_PQ_MLKEM_ONLY`
+/// are set; with neither set this is exactly the 0.1.2 provider.
 pub fn provider() -> CryptoProvider {
+    standby::provider_with(standby::Standby::from_env())
+}
+
+/// The provider with every standby switch off.
+pub(crate) fn base_provider() -> CryptoProvider {
     CryptoProvider {
         cipher_suites: ALL_CIPHER_SUITES.to_vec(),
         kx_groups: kx::ALL_KX_GROUPS.to_vec(),
@@ -271,6 +279,9 @@ mod hash;
 mod hmac;
 mod kx;
 mod pq;
+mod mlkem;
+pub mod standby;
+pub use standby::{provider_with, Standby};
 mod misc;
 pub mod quic;
 pub mod sign;
