@@ -34,6 +34,18 @@ impl TryFrom<&PrivateKeyDer<'_>> for RsaSigningKey {
             _ => Err("not supported".into()),
         };
 
+        // JJIR FIX (0.1.5, review): refuse keys under 2048 or over 8192 bits at
+        // load (as ring does), the same range verify/rsa.rs accepts; a 1024-bit
+        // key used to load and then fail every RSA-PSS-SHA512 handshake.
+        let pkey = pkey.and_then(|k| {
+            use rsa::traits::PublicKeyParts;
+            let bits = k.size() * 8;
+            if (2048..=8192).contains(&bits) {
+                Ok(k)
+            } else {
+                Err(format!("RSA key of {bits} bits: 2048 to 8192 required"))
+            }
+        });
         pkey.map(Self).map_err(rustls::Error::General)
     }
 }
@@ -74,5 +86,16 @@ impl SigningKey for RsaSigningKey {
 
     fn algorithm(&self) -> SignatureAlgorithm {
         SignatureAlgorithm::RSA
+    }
+
+    /// JJIR FIX (0.1.5, review): lets rustls check that the certificate
+    /// belongs to this key (keys_match) at config time.
+    fn public_key(&self) -> Option<pki_types::SubjectPublicKeyInfoDer<'_>> {
+        use pkcs8::EncodePublicKey;
+        self.0
+            .to_public_key()
+            .to_public_key_der()
+            .ok()
+            .map(|d| pki_types::SubjectPublicKeyInfoDer::from(d.as_bytes().to_vec()))
     }
 }

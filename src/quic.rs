@@ -10,7 +10,7 @@
 use alloc::boxed::Box;
 
 use aead::AeadCore;
-use chacha20poly1305::{AeadInOut, KeyInit, KeySizeUser};
+use chacha20poly1305::{AeadInOut, KeyInit};
 use crypto_common::typenum::Unsigned;
 use rustls::crypto::cipher::{self, AeadKey, Iv};
 use rustls::{quic, Error, Tls13CipherSuite};
@@ -151,8 +151,12 @@ impl HeaderProtectionKey {
                     .try_seek(byte_offset)
                     .map_err(|_| Error::General("QUIC header protection: seek failed".into()))?;
 
+                // JJIR FIX (0.1.5, review): the counter is the peer's sample, so
+                // counter = u32::MAX leaves no block and apply_keystream panicked.
                 let mut mask = [0u8; MASK_LEN];
-                stream.apply_keystream(&mut mask);
+                stream
+                    .try_apply_keystream(&mut mask)
+                    .map_err(|_| Error::General("QUIC header protection: keystream end".into()))?;
                 Ok(mask)
             }
         }
@@ -244,7 +248,16 @@ impl quic::HeaderProtectionKey for HeaderProtectionKey {
 
 // ── PacketKey ─────────────────────────────────────────────────────────────────
 
-/// QUIC packet key using ChaCha20-Poly1305.
+/// The packet AEAD. JJIR FIX (0.1.5, review): the AES builders used to get a
+/// ChaCha20-Poly1305 packet key (and 32-byte keys) whatever they were asked for,
+/// so AES QUIC could never talk to another implementation (RFC 9001 5.3).
+enum PacketCipher {
+    ChaCha20(chacha20poly1305::ChaCha20Poly1305),
+    Aes128(aes_gcm::Aes128Gcm),
+    Aes256(aes_gcm::Aes256Gcm),
+}
+
+/// QUIC packet key: ChaCha20-Poly1305, AES-128-GCM or AES-256-GCM.
 pub struct PacketKey {
     /// Computes unique nonces for each packet
     iv: Iv,
@@ -253,19 +266,48 @@ pub struct PacketKey {
     #[allow(dead_code)]
     suite: &'static Tls13CipherSuite,
 
-    crypto: chacha20poly1305::ChaCha20Poly1305,
+    crypto: PacketCipher,
 }
 
 impl PacketKey {
-    /// Construct a new packet key from the given AEAD key and IV.
+    /// Construct a new ChaCha20-Poly1305 packet key from the given AEAD key and IV.
     pub fn new(suite: &'static Tls13CipherSuite, key: AeadKey, iv: Iv) -> Self {
-        Self {
-            iv,
-            suite,
-            crypto: chacha20poly1305::ChaCha20Poly1305::new_from_slice(key.as_ref())
-                .expect("key should be valid"),
-        }
+        Self::with_cipher(suite, key, iv, HeaderCipher::ChaCha20)
     }
+
+    /// Construct a packet key for the given cipher (the key must be 16 bytes
+    /// for AES-128, 32 otherwise; KeyBuilder::aead_key_len gives the length).
+    pub fn with_cipher(
+        suite: &'static Tls13CipherSuite,
+        key: AeadKey,
+        iv: Iv,
+        cipher: HeaderCipher,
+    ) -> Self {
+        let k = key.as_ref();
+        let crypto = match cipher {
+            HeaderCipher::ChaCha20 => PacketCipher::ChaCha20(
+                chacha20poly1305::ChaCha20Poly1305::new_from_slice(k).expect("key should be valid"),
+            ),
+            HeaderCipher::Aes128 => PacketCipher::Aes128(
+                aes_gcm::Aes128Gcm::new_from_slice(k).expect("key should be valid"),
+            ),
+            HeaderCipher::Aes256 => PacketCipher::Aes256(
+                aes_gcm::Aes256Gcm::new_from_slice(k).expect("key should be valid"),
+            ),
+        };
+        Self { iv, suite, crypto }
+    }
+}
+
+/// Runs the same code with whichever AEAD the key holds.
+macro_rules! with_aead {
+    ($c:expr, $a:ident => $body:expr) => {
+        match $c {
+            PacketCipher::ChaCha20($a) => $body,
+            PacketCipher::Aes128($a) => $body,
+            PacketCipher::Aes256($a) => $body,
+        }
+    };
 }
 
 impl quic::PacketKey for PacketKey {
@@ -277,11 +319,11 @@ impl quic::PacketKey for PacketKey {
     ) -> Result<quic::Tag, Error> {
         let nonce = cipher::Nonce::new(&self.iv, packet_number).0;
 
-        let tag = self
-            .crypto
+        let tag = with_aead!(&self.crypto, a => a
             .encrypt_inout_detached(&nonce.into(), aad, payload.into())
-            .map_err(|_| rustls::Error::EncryptError)?;
-        Ok(quic::Tag::from(tag.as_ref()))
+            .map(|t| quic::Tag::from(t.as_ref())))
+        .map_err(|_| rustls::Error::EncryptError)?;
+        Ok(tag)
     }
 
     /// Decrypt a QUIC packet
@@ -299,10 +341,9 @@ impl quic::PacketKey for PacketKey {
     ) -> Result<&'a [u8], Error> {
         let mut payload_ = payload.to_vec();
         let payload_len = payload_.len();
-        let nonce = chacha20poly1305::Nonce::from(cipher::Nonce::new(&self.iv, packet_number).0);
+        let nonce = cipher::Nonce::new(&self.iv, packet_number).0;
 
-        self.crypto
-            .decrypt_in_place(&nonce, aad, &mut payload_)
+        with_aead!(&self.crypto, a => a.decrypt_in_place(&nonce.into(), aad, &mut payload_))
             .map_err(|_| rustls::Error::DecryptError)?;
 
         // JJIR FIX (0.1.4, found by review): decrypt_in_place strips the tag, so
@@ -320,12 +361,20 @@ impl quic::PacketKey for PacketKey {
         <chacha20poly1305::ChaCha20Poly1305 as AeadCore>::TagSize::to_usize()
     }
 
+    /// RFC 9001 6.6: ChaCha20-Poly1305 2^36 forged packets, AES-GCM 2^52.
     fn integrity_limit(&self) -> u64 {
-        1 << 36
+        match self.crypto {
+            PacketCipher::ChaCha20(_) => 1 << 36,
+            _ => 1 << 52,
+        }
     }
 
+    /// RFC 9001 6.6: AES-GCM 2^23 packets per key; ChaCha20 has no practical limit.
     fn confidentiality_limit(&self) -> u64 {
-        u64::MAX
+        match self.crypto {
+            PacketCipher::ChaCha20(_) => u64::MAX,
+            _ => 1 << 23,
+        }
     }
 }
 
@@ -367,15 +416,19 @@ impl KeyBuilder {
 
 impl rustls::quic::Algorithm for KeyBuilder {
     fn packet_key(&self, key: AeadKey, iv: Iv) -> Box<dyn quic::PacketKey> {
-        Box::new(PacketKey::new(self.suite, key, iv))
+        Box::new(PacketKey::with_cipher(self.suite, key, iv, self.cipher))
     }
 
     fn header_protection_key(&self, key: AeadKey) -> Box<dyn quic::HeaderProtectionKey> {
         Box::new(HeaderProtectionKey::new(key, self.cipher))
     }
 
+    /// JJIR FIX (0.1.5, review): 16 bytes for AES-128 (it was always 32).
     fn aead_key_len(&self) -> usize {
-        chacha20poly1305::ChaCha20Poly1305::key_size()
+        match self.cipher {
+            HeaderCipher::Aes128 => 16,
+            HeaderCipher::Aes256 | HeaderCipher::ChaCha20 => 32,
+        }
     }
 }
 

@@ -86,6 +86,11 @@ macro_rules! impl_kx {
                     self: Box<[<$name KeyExchange>]>,
                     peer: &[u8],
                 ) -> Result<SharedSecret, rustls::Error> {
+                    // JJIR FIX (0.1.5, review): RFC 8446 4.2.8.2 allows only the
+                    // uncompressed form (0x04), as ring and aws-lc-rs enforce.
+                    if peer.first() != Some(&0x04) {
+                        return Err(rustls::Error::from(rustls::PeerMisbehaved::InvalidKeyShare));
+                    }
                     let their_pub = $public_key::from_sec1_bytes(peer)
                         .map_err(|_| rustls::Error::from(rustls::PeerMisbehaved::InvalidKeyShare))?;
                     Ok(self

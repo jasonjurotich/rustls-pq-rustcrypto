@@ -53,4 +53,15 @@ impl SigningKey for Ed25519SigningKey {
     fn algorithm(&self) -> SignatureAlgorithm {
         SignatureAlgorithm::ED25519
     }
+
+    /// JJIR FIX (0.1.5, review): lets rustls check that the certificate
+    /// belongs to this key (keys_match) at config time.
+    fn public_key(&self) -> Option<pki_types::SubjectPublicKeyInfoDer<'_>> {
+        use pkcs8::EncodePublicKey;
+        self.key
+            .verifying_key()
+            .to_public_key_der()
+            .ok()
+            .map(|d| pki_types::SubjectPublicKeyInfoDer::from(d.as_bytes().to_vec()))
+    }
 }

@@ -34,6 +34,11 @@ macro_rules! impl_generic_ecdsa_verifer {
                     message: &[u8],
                     signature: &[u8],
                 ) -> Result<(), InvalidSignature> {
+                    // JJIR FIX (0.1.5, review): uncompressed points only, as
+                    // webpki with ring / aws-lc-rs accepts.
+                    if public_key.first() != Some(&0x04) {
+                        return Err(InvalidSignature);
+                    }
                     let signature = <$signature>::from_der(signature).map_err(|_| InvalidSignature)?;
                     let verifying_key = <$verifying_key>::from_sec1_bytes(public_key).map_err(|_| InvalidSignature)?;
                     let digest = &<$hash>::digest(&message);

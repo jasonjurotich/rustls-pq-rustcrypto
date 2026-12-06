@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.5 (2026-12-06)
+
+Fixes from a full independent review of every file (inherited code
+included), each with a regression test (`tests/review_fixes.rs`), plus a new
+test that calls every public piece at least once (`tests/api_coverage.rs`:
+every cipher suite x key-exchange group handshake with data, every signing
+key type and scheme, every QUIC key builder).
+
+- P-256/P-384 key shares and ECDSA certificate keys: only uncompressed points
+  are accepted (RFC 8446 4.2.8.2; same as ring / aws-lc-rs). Reachable by
+  default, but only made the provider more lenient.
+- Signing keys implement `public_key()`, so rustls refuses a certificate
+  paired with the wrong private key when the config is built.
+- RSA signing keys must be 2048 to 8192 bits at load (a 1024-bit key loaded and
+  then failed every RSA-PSS-SHA512 handshake).
+- QUIC (not offered by `provider()`): the AES-128/AES-256 key builders now
+  build AES-GCM packet keys of the right length (they built ChaCha20-Poly1305
+  with 32-byte keys, so AES QUIC could not interoperate; checked against the
+  RFC 9001 Appendix A keys), with the RFC 9001 6.6 limits; ChaCha20 header
+  protection no longer panics when the peer's sample is the last block
+  counter. New `quic::PacketKey::with_cipher`.
+
 ## 0.1.4 (2026-12-06)
 
 Fixes from an outside code review of 0.1.3. None reach a default TLS connection
