@@ -6,7 +6,7 @@
 # no known advisories, nothing but Rust compiled. See README.md and NOTICE.
 [package]
 name = "rustls-pq-rustcrypto"
-version = "0.1.6"
+version = "0.1.7"
 edition = "2021"
 rust-version = "1.89"
 authors = [
@@ -34,7 +34,7 @@ der = { version = "0.8.3", default-features = false }
 digest = { version = "0.11.3", default-features = false }
 ecdsa = { version = "0.17.0", default-features = false, features = ["alloc"] }
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["pkcs8"] }
-getrandom = { version = "0.4.3", default-features = false, features = ["sys_rng"] }
+getrandom = { version = "0.4.4", default-features = false, features = ["sys_rng"] }
 hmac = { version = "0.13.0", default-features = false }
 p256 = { version = "0.14.0", default-features = false, features = ["pem", "ecdsa", "ecdh"] }
 p384 = { version = "0.14.0", default-features = false, features = ["pem", "ecdsa", "ecdh"] }
@@ -53,7 +53,7 @@ x25519-dalek = { version = "3.0.0", default-features = false }
 # post-quantum hybrid key exchange X25519MLKEM768 (src/pq.rs).
 # JJIR STANDBY (2026-12-06): ML-DSA certificate verification, OFF unless switched on (standby.rs).
 ml-dsa = { version = "0.1.2", default-features = false }
-ml-kem = { version = "0.3.4", default-features = false, features = ["alloc", "getrandom"] }
+ml-kem = { version = "0.3.7", default-features = false, features = ["alloc", "getrandom"] }
 
 [features]
 default = ["std", "tls12", "zeroize"]
@@ -71,4 +71,4 @@ wycheproof = "0.7.0"
 # test-only: StaticSecret to check exact X25519 values (tests/wycheproof_kx.rs)
 x25519-dalek = { version = "3.0.0", default-features = false, features = ["static_secrets"] }
 # test-only: reads the NIST ACVP fixture (tests/nist_mlkem.rs)
-serde_json = "1"
+serde_json = "1.0.157"

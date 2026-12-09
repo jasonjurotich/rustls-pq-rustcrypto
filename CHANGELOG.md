@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.7 (2026-12-09)
+
+Dependency update, no API change:
+
+- ml-kem 0.3.4 -> 0.3.7 (minimum raised): upstream fixes for secret-dependent
+  timing on Arm Cortex-M3 (0.3.5) and plain RV32I (0.3.7), faster 16-bit NTT
+  arithmetic, and the cached public matrix. Phones, desktops and servers
+  (aarch64, x86_64) were not affected by those timing issues.
+- getrandom 0.4.4 (minimum raised).
+- Test-only: serde_json 1.0.157 (RUSTSEC-2026-0649, -0650, -0659; used only
+  to read the NIST ACVP fixture, never shipped).
+- Every test passes again on the new versions: Wycheproof, NIST ACVP ML-KEM,
+  the two review suites and api_coverage.
+
 ## 0.1.6 (2026-12-06)
 
 Fixes from a second, complete independent review (every file, Cargo.toml
