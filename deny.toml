@@ -12,35 +12,18 @@ unused-allowed-license = "allow"
 [bans]
 multiple-versions = "warn"
 deny = [
-  # ring / aws-lc-rs / aws-lc-sys / security-framework: banned from the
-  # *normal* (non-dev) dependency edge of any crate not explicitly excepted
-  # below -- the default closure must stay Pure Rust / FFI-free. Each is
-  # reachable only via a specific, intentional dev-only, bench-only, or
-  # quarantine-crate edge, scoped with `wrappers` so exactly that edge is
-  # allowed while any NEW normal-edge dependency on these crates still fails
-  # the gate.
-  #
-  # ring: pulled by `rcgen` (only when its "ring" feature is enabled, which
-  # happens exclusively in dev-dependency overrides for KeyPair::generate())
-  # and directly by oxitls-bench's AEAD-comparison bench (dev-dependency).
-  { name = "ring", wrappers = ["rcgen", "oxitls-bench"] },
-  # aws-lc-rs: pulled by the published `oxicrypto-adapter-aws-lc` dev-dep
-  # (wave8 coexistence test), by oxitls-adapter-aws-lc's own optional
-  # `aws-lc` feature (opt-in, off by default) plus its dev-deps, and by
-  # oxitls-bench's throughput-comparison bench (dev-dependency).
-  { name = "aws-lc-rs", wrappers = ["oxicrypto-adapter-aws-lc", "oxitls-adapter-aws-lc", "oxitls-bench"] },
-  # aws-lc-sys: the C/FFI build of aws-lc-rs; only ever pulled in by aws-lc-rs
-  # itself, which is scoped above.
-  { name = "aws-lc-sys", wrappers = ["aws-lc-rs"] },
+  # ring / aws-lc-rs / aws-lc-sys / openssl / native-tls / security-framework:
+  # C or FFI crypto, banned outright (normal, dev and build edges alike).
+  # This crate is pure Rust end to end; no exceptions.
+  { name = "ring" },
+  { name = "aws-lc-rs" },
+  { name = "aws-lc-sys" },
   { name = "openssl" },
   { name = "openssl-sys" },
   { name = "native-tls" },
-  # security-framework: a NORMAL (non-dev) dependency of oxitls-native-certs,
-  # the deliberate "impure-by-design quarantine crate" for OS-native
-  # certificate stores (see crates/oxitls-native-certs/src/lib.rs doc
-  # comment) -- callers who need OS-native trust roots opt in by depending on
-  # that crate directly. Never pulled in by any other workspace member.
-  { name = "security-framework", wrappers = ["oxitls-native-certs"] },
+  # security-framework (OS certificate stores, links Apple C frameworks):
+  # never used by this crate, banned outright.
+  { name = "security-framework" },
 ]
 
 [sources]

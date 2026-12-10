@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.8 (2026-12-10)
+
+Dependency update, no API change:
+
+- ecdsa 0.17.0 -> 0.17.1 (minimum raised). Upstream yanked 0.17.0: it
+  truncated long prehashes wrongly for P-521, which could reuse a
+  deterministic nonce and expose a P-521 signing key. This crate has no P-521
+  signing or verification (P-256 and P-384 only), so it was never affected;
+  the minimum is raised so no build can resolve the yanked release.
+- ml-dsa 0.1.2 -> 0.1.3 (minimum raised, standby ML-DSA verification):
+  constant-time long multiplies on Arm Cortex-M3 and stricter hint-decode
+  tests. Phones, desktops and servers were not affected.
+- Lockfile: keccak 0.2.3, hybrid-array 0.4.16, cpufeatures 0.3.2.
+- deny.toml: ring, aws-lc-rs, aws-lc-sys and security-framework are banned
+  outright (the per-crate exceptions inherited from the oxitls workspace are
+  gone; none of those crates is used here). cargo deny: no warnings.
+- Every test passes on the new versions (63): Wycheproof, NIST ACVP ML-KEM,
+  the two review suites and api_coverage. cargo audit: no warnings.
+
 ## 0.1.7 (2026-12-09)
 
 Dependency update, no API change:
