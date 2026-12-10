@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.9 (2026-12-10)
+
+Documentation only, no code or dependency change:
+
+- README: formal release policy. This crate is released every time any
+  dependency changes or any weakness is found, with no exceptions; several
+  releases a day is normal. Patch releases never change the API.
+- README: alternatives for projects that want fewer updates (pinning,
+  rustls with aws-lc-rs, upstream rustls-rustcrypto, rustls with ring).
+- SECURITY.md: only the newest release is supported; fixes are not
+  backported.
+
 ## 0.1.8 (2026-12-10)
 
 Dependency update, no API change:

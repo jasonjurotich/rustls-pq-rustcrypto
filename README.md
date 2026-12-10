@@ -12,6 +12,9 @@ the **post-quantum hybrid key exchange X25519MLKEM768 first, by default**.
 - **Nothing but Rust.** No C, no `ring`, no `aws-lc`, no OpenSSL, no build
   scripts compiling C. Cross-compiles anywhere Rust does (musl, iOS,
   Android, WASI).
+- **Updated constantly.** A new release follows every dependency update and
+  every advisory, the same day when possible; see
+  [Release policy](#-release-policy-updated-constantly-no-exceptions).
 - **Current RustCrypto generation, no known advisories.** Includes the fixes
   for RUSTSEC-2026-0104 (rustls-webpki CRL panic: dependency removed),
   RUSTSEC-2026-0387 (crypto-bigint), RUSTSEC-2026-0620 (curve25519-dalek)
@@ -112,16 +115,48 @@ build, maintained against every published RustSec advisory.
 **Post-quantum protects the key exchange.** It stops "record now, decrypt
 later". It does not make certificate signatures post-quantum (see above).
 
-## Maintenance promise
+## 📢 Release policy: updated constantly, no exceptions
 
-- We track upstream [`rustls-rustcrypto`] and
-  [`oxitls`](https://github.com/cool-japan/oxitls) and merge their changes.
-- Two rules never change: **nothing but Rust**, and **post-quantum key
-  exchange first by default**. A change that breaks either is not merged.
-- Every RustSec advisory in the dependency tree is fixed by updating or
-  replacing the dependency, never ignored.
-- When upstream ships the same post-quantum default, we will say so here and
-  point you to it. This crate exists to fill the gap, not to compete.
+**This crate is released every time something underneath it changes.** That
+is a deliberate, permanent policy, not an accident of a busy week:
+
+- **Any dependency release** (a RustCrypto crate, `rustls`, `ml-kem`,
+  `ml-dsa`, anything in `Cargo.lock`) → a new release of this crate, with the
+  minimum versions raised, the full test suite re-run (Wycheproof, NIST ACVP,
+  the review suites) and the change written in [CHANGELOG.md](CHANGELOG.md).
+- **Any weakness** (a RustSec or GitHub advisory, a yanked dependency, an
+  upstream security fix, or a problem found in our own code) → a release as
+  soon as the fix is tested, the same day when possible.
+- **No ignores.** An advisory is never silenced or marked "not reachable".
+  It is fixed by updating, replacing or patching the dependency.
+- **Several releases a day is normal.** If upstream ships five fixes in a
+  day, you get five releases. crates.io, the GitHub `main` branch, the tag
+  and the GitHub release always move together and contain the same files.
+- **Patch releases never change the API.** `0.1.x` updates are drop-in:
+  `cargo update -p rustls-pq-rustcrypto` is all you need. A breaking change
+  would get a new minor version (`0.2`) and a migration note.
+
+Two rules never change: **nothing but Rust**, and **post-quantum key
+exchange first by default**. A change that breaks either is not merged. We
+track upstream [`rustls-rustcrypto`] and
+[`oxitls`](https://github.com/cool-japan/oxitls) and merge their changes.
+When upstream ships the same post-quantum default, we will say so here and
+point you to it. This crate exists to fill the gap, not to compete.
+
+### Want fewer updates? Alternatives
+
+If a release this frequent does not suit your project, that is a fair choice,
+and these are good options:
+
+- **Pin a version**: `rustls-pq-rustcrypto = "=0.1.8"` and update on your own
+  schedule. You will miss security fixes until you do.
+- **`rustls` with its default `aws-lc-rs` provider**: offers X25519MLKEM768
+  by default, has a FIPS-validated mode, and is maintained by the rustls and
+  AWS teams. It contains C and assembly.
+- **[`rustls-rustcrypto`]** (upstream, RustCrypto developers): pure Rust,
+  released less often, classical key exchange only (no post-quantum).
+- **`rustls` with the `ring` provider**: mature and widely used; C and
+  assembly; no post-quantum key exchange.
 
 ## Origin and credit
 
