@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.10 (2026-12-11)
+
+Dependency update, no API change:
+
+- rustls 0.23.48 -> 0.23.49 (minimum raised). Upstream changes that reach
+  this provider:
+  - A TLS 1.3 client sends key shares for its most preferred post-quantum
+    group and its most preferred classical group. With this provider's
+    defaults that stays X25519MLKEM768 and X25519.
+  - A TLS 1.3 server picks the most secure group the client supports
+    (post-quantum first, then P-384), not the first one the client listed.
+    A server using this provider with a client that has no ML-KEM may now
+    settle on P-384 instead of X25519.
+  - Fix: a server no longer rejects a second ClientHello without
+    `pre_shared_key` after a HelloRetryRequest (broken since 0.23.45).
+  - The `ClientConfig::builder()` family that uses the process-default
+    provider is deprecated upstream. This crate does not use it.
+- Lockfile: cc 1.14.0, find-msvc-tools 0.1.18 (lockfile only, never built:
+  this crate compiles no C).
+- Full test suite, clippy and cargo deny: no warnings.
+
 ## 0.1.9 (2026-12-10)
 
 Documentation only, no code or dependency change:
