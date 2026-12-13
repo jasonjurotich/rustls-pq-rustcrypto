@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.11 (2026-12-13)
+
+Dependency update, no API change:
+
+- ml-kem 0.3.7 -> 0.3.8 (minimum raised).
+- module-lattice 0.2.6 -> 0.2.7 (through ml-kem).
+- Full test suite, clippy and cargo deny: no warnings.
+
 ## 0.1.10 (2026-12-11)
 
 Dependency update, no API change:
