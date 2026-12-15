@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.12 (2026-12-14)
+
+Dependency update, no API change:
+
+- Lockfile: autocfg 1.5.1 -> 1.5.2 (build script of num-traits, reached
+  through rsa, crypto-bigint and elliptic-curve).
+- Full test suite, clippy and cargo deny: no warnings.
+
 ## 0.1.11 (2026-12-13)
 
 Dependency update, no API change:
