@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.13 (2026-12-17)
+
+Dependency update, no API change:
+
+- Lockfile: keccak 0.2.3 -> 0.2.4 (through sha3, used by ML-KEM and
+  ML-DSA).
+- Full test suite, clippy and cargo deny: no warnings.
+
 ## 0.1.12 (2026-12-14)
 
 Dependency update, no API change:
