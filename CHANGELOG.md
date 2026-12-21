@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.14 (2026-12-21)
+
+Dependency update, no API change:
+
+- Lockfile: block-buffer 0.12.2 -> 0.12.3 (hashes), cc 1.14.0 -> 1.15.0,
+  libc 0.2.191 -> 0.2.192.
+- Full test suite: no failures.
+
 ## 0.1.13 (2026-12-17)
 
 Dependency update, no API change:
