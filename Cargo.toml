@@ -6,7 +6,7 @@
 # no known advisories, nothing but Rust compiled. See README.md and NOTICE.
 [package]
 name = "rustls-pq-rustcrypto"
-version = "0.1.14"
+version = "0.1.15"
 edition = "2021"
 rust-version = "1.89"
 authors = [
@@ -39,7 +39,7 @@ hmac = { version = "0.13.0", default-features = false }
 p256 = { version = "0.14.0", default-features = false, features = ["pem", "ecdsa", "ecdh"] }
 p384 = { version = "0.14.0", default-features = false, features = ["pem", "ecdsa", "ecdh"] }
 # JJIR PATCH: pastey (maintained drop-in) instead of paste (RUSTSEC-2024-0436, unmaintained).
-pastey = { version = "0.2.3", default-features = false }
+pastey = { version = "0.2.4", default-features = false }
 pkcs8 = { version = "0.11.0", default-features = false, features = ["pem"] }
 pki-types = { package = "rustls-pki-types", version = "1.16.0", default-features = false }
 rand_core = { version = "0.10.1", default-features = false }

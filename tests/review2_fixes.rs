@@ -75,11 +75,13 @@ fn quic_chacha_hp_counter_max_gives_rfc_mask() {
 // ---------- zeroize-on-drop of traffic-key objects ----------
 /// Compiles only if T wipes itself on drop: a missing feature is a build
 /// failure of this test, not a runtime surprise.
+#[cfg(feature = "zeroize")]
 fn wipes_on_drop<T: zeroize::ZeroizeOnDrop>() {}
 
 /// With the default `zeroize` feature on, the AEAD objects that hold the
 /// TLS / QUIC traffic keys (gcm.rs, chacha20.rs, quic.rs) must wipe them on drop,
 /// as rustls's own AeadKey does.
+#[cfg(feature = "zeroize")]
 #[test]
 fn traffic_key_ciphers_zeroize_on_drop() {
     wipes_on_drop::<aes_gcm::Aes128Gcm>();
@@ -123,6 +125,7 @@ fn rsa_signing_key_range_matches_verifier_range() {
 }
 
 /// The 0.1.4 zeroize forwarding itself.
+#[cfg(feature = "zeroize")]
 #[test]
 fn prior_fix_zeroize_forwarding_holds() {
     wipes_on_drop::<ml_kem::DecapsulationKey768>();

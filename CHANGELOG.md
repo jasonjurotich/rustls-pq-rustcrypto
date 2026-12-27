@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.15 (2026-12-27)
+
+Dependency update, no API change:
+
+- pastey 0.2.3 -> 0.2.4 (minimum raised).
+- Lockfile: cipher 0.5.2 -> 0.5.3 (stream cipher traits: performance),
+  curve25519-dalek 5.1.0 -> 5.1.1 (AVX-512 build fix without
+  `precomputed-tables`), cc 1.15.0 -> 1.16.0, proc-macro2 1.0.107 -> 1.0.112.
+- Tests: the two wipe-on-drop checks now need the `zeroize` feature they check,
+  so the test suite also builds without it.
+- Full test suite with all features and without `zeroize`, clippy and
+  cargo deny: no warnings.
+
 ## 0.1.14 (2026-12-21)
 
 Dependency update, no API change:
