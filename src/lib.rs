@@ -219,44 +219,54 @@ const TLS12_SUITES: &[SupportedCipherSuite] = misc::const_concat_slices!(
 #[cfg(not(feature = "tls12"))]
 const TLS12_SUITES: &[SupportedCipherSuite] = &[];
 
-pub const TLS13_AES_128_GCM_SHA256: SupportedCipherSuite =
-    SupportedCipherSuite::Tls13(&Tls13CipherSuite {
-        common: CipherSuiteCommon {
-            suite: CipherSuite::TLS13_AES_128_GCM_SHA256,
-            hash_provider: hash::SHA256,
-            confidentiality_limit: AES_GCM_CONFIDENTIALITY_LIMIT,
-        },
-        hkdf_provider: &rustls::crypto::tls13::HkdfUsingHmac(hmac::SHA256),
-        aead_alg: &aead::gcm::Tls13Aes128Gcm,
-        quic: None,
-    });
+pub const TLS13_AES_128_GCM_SHA256: SupportedCipherSuite = SupportedCipherSuite::Tls13(&AES_128);
 
-pub const TLS13_AES_256_GCM_SHA384: SupportedCipherSuite =
-    SupportedCipherSuite::Tls13(&Tls13CipherSuite {
-        common: CipherSuiteCommon {
-            suite: CipherSuite::TLS13_AES_256_GCM_SHA384,
-            hash_provider: hash::SHA384,
-            confidentiality_limit: AES_GCM_CONFIDENTIALITY_LIMIT,
-        },
-        hkdf_provider: &rustls::crypto::tls13::HkdfUsingHmac(hmac::SHA384),
-        aead_alg: &aead::gcm::Tls13Aes256Gcm,
-        quic: None,
-    });
+static AES_128: Tls13CipherSuite = Tls13CipherSuite {
+    common: CipherSuiteCommon {
+        suite: CipherSuite::TLS13_AES_128_GCM_SHA256,
+        hash_provider: hash::SHA256,
+        confidentiality_limit: AES_GCM_CONFIDENTIALITY_LIMIT,
+    },
+    hkdf_provider: &rustls::crypto::tls13::HkdfUsingHmac(hmac::SHA256),
+    aead_alg: &aead::gcm::Tls13Aes128Gcm,
+    quic: Some(&AES_128_QUIC),
+};
+
+static AES_128_QUIC: quic::KeyBuilder = quic::KeyBuilder::new_aes128(&AES_128);
+
+pub const TLS13_AES_256_GCM_SHA384: SupportedCipherSuite = SupportedCipherSuite::Tls13(&AES_256);
+
+static AES_256: Tls13CipherSuite = Tls13CipherSuite {
+    common: CipherSuiteCommon {
+        suite: CipherSuite::TLS13_AES_256_GCM_SHA384,
+        hash_provider: hash::SHA384,
+        confidentiality_limit: AES_GCM_CONFIDENTIALITY_LIMIT,
+    },
+    hkdf_provider: &rustls::crypto::tls13::HkdfUsingHmac(hmac::SHA384),
+    aead_alg: &aead::gcm::Tls13Aes256Gcm,
+    quic: Some(&AES_256_QUIC),
+};
+
+static AES_256_QUIC: quic::KeyBuilder = quic::KeyBuilder::new_aes256(&AES_256);
 
 const TLS13_AES_SUITES: &[SupportedCipherSuite] =
     &[TLS13_AES_128_GCM_SHA256, TLS13_AES_256_GCM_SHA384];
 
 pub const TLS13_CHACHA20_POLY1305_SHA256: SupportedCipherSuite =
-    SupportedCipherSuite::Tls13(&Tls13CipherSuite {
-        common: CipherSuiteCommon {
-            suite: CipherSuite::TLS13_CHACHA20_POLY1305_SHA256,
-            hash_provider: hash::SHA256,
-            confidentiality_limit: u64::MAX,
-        },
-        hkdf_provider: &rustls::crypto::tls13::HkdfUsingHmac(hmac::SHA256),
-        aead_alg: &aead::chacha20::Chacha20Poly1305,
-        quic: None,
-    });
+    SupportedCipherSuite::Tls13(&CHACHA20);
+
+static CHACHA20: Tls13CipherSuite = Tls13CipherSuite {
+    common: CipherSuiteCommon {
+        suite: CipherSuite::TLS13_CHACHA20_POLY1305_SHA256,
+        hash_provider: hash::SHA256,
+        confidentiality_limit: u64::MAX,
+    },
+    hkdf_provider: &rustls::crypto::tls13::HkdfUsingHmac(hmac::SHA256),
+    aead_alg: &aead::chacha20::Chacha20Poly1305,
+    quic: Some(&CHACHA20_QUIC),
+};
+
+static CHACHA20_QUIC: quic::KeyBuilder = quic::KeyBuilder::new_chacha20(&CHACHA20);
 
 const TLS13_SUITES: &[SupportedCipherSuite] = misc::const_concat_slices!(
     SupportedCipherSuite,
@@ -278,8 +288,8 @@ mod aead;
 mod hash;
 mod hmac;
 mod kx;
-mod pq;
 mod mlkem;
+mod pq;
 pub mod standby;
 pub use standby::{provider_with, Standby};
 mod misc;

@@ -4,6 +4,7 @@ use core::marker::PhantomData;
 
 use self::ecdsa::{EcdsaSigningKeyP256, EcdsaSigningKeyP384};
 use self::eddsa::Ed25519SigningKey;
+use self::mldsa::{MlDsa44SigningKey, MlDsa65SigningKey, MlDsa87SigningKey};
 use self::rsa::RsaSigningKey;
 
 use pki_types::PrivateKeyDer;
@@ -77,6 +78,7 @@ pub fn any_supported_type(der: &PrivateKeyDer<'_>) -> Result<Arc<dyn SigningKey>
         .map(|x| Arc::new(x) as _)
         .or_else(|_| any_ecdsa_type(der))
         .or_else(|_| any_eddsa_type(der))
+        .or_else(|_| any_mldsa_type(der))
 }
 
 /// Extract any supported ECDSA key from the given DER input.
@@ -104,6 +106,20 @@ pub fn any_eddsa_type(der: &PrivateKeyDer<'_>) -> Result<Arc<dyn SigningKey>, ru
     Ed25519SigningKey::try_from(der).map(|x| Arc::new(x) as _)
 }
 
+/// Extract any ML-DSA key (FIPS 204) from the given DER input: PKCS#8 with the
+/// seed, or with the seed and the expanded key (RFC 9881).
+///
+/// # Errors
+///
+/// Returns an error if the key couldn't be decoded.
+pub fn any_mldsa_type(der: &PrivateKeyDer<'_>) -> Result<Arc<dyn SigningKey>, rustls::Error> {
+    MlDsa87SigningKey::try_from(der)
+        .map(|x| Arc::new(x) as _)
+        .or_else(|_| MlDsa65SigningKey::try_from(der).map(|x| Arc::new(x) as _))
+        .or_else(|_| MlDsa44SigningKey::try_from(der).map(|x| Arc::new(x) as _))
+}
+
 pub mod ecdsa;
 pub mod eddsa;
+pub mod mldsa;
 pub mod rsa;

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.16 (2026-12-27)
+
+- New: ML-DSA-44/65/87 (FIPS 204) signing keys, `sign::mldsa`, so a server or
+  client can prove itself with a post-quantum certificate or raw public key in
+  TLS 1.3. Until now this crate only verified them. Loaded by the provider
+  from PKCS#8 (seed, or seed and expanded key; RFC 9881) or from a seed.
+  Randomized signing; keys wiped on drop (feature `zeroize`). The verifying
+  side still needs the `mldsa_certs` switch; the default provider is unchanged.
+- New: QUIC. The three TLS 1.3 suites now carry their QUIC keys (RFC 9001),
+  so `rustls::quic` and QUIC libraries work with the provider as it is; the
+  keys were in the crate but not connected. TLS over TCP is unchanged.
+- Tests: `tests/mldsa_sign.rs`, `tests/quic.rs`. By hand: OpenSSL 4.1.1 and
+  3.5.10 clients complete TLS 1.3 handshakes over X25519MLKEM768 with this
+  provider as the server on ML-DSA-44, 65 and 87 certificates.
+- Full test suite with all features and without `zeroize`, clippy and
+  cargo deny: no warnings. No new dependencies. Not audited.
+- README: the title and one table row were damaged since 0.1.3; repaired.
+
 ## 0.1.15 (2026-12-27)
 
 Dependency update, no API change:

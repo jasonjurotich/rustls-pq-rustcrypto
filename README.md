@@ -1,5 +1,4 @@
-| Google Wycheproof | ML-DSA-44/65/87 verify (empty context, as TLS and X.509 use it), through the standby ML-DSA verifiers | 610 |
-| Google Wycheproof | HKDF# rustls-pq-rustcrypto
+# rustls-pq-rustcrypto
 
 A pure-Rust [RustCrypto]-based `CryptoProvider` for [rustls] 0.23 that offers
 the **post-quantum hybrid key exchange X25519MLKEM768 first, by default**.
@@ -58,11 +57,35 @@ assert_eq!(group, Some(rustls::NamedGroup::X25519MLKEM768));
 |---|---|
 | Key exchange | **X25519MLKEM768** (TLS 1.3, first), X25519, P-256, P-384 |
 | Cipher suites | TLS 1.3: AES-256-GCM, AES-128-GCM, ChaCha20-Poly1305; TLS 1.2 (feature `tls12`): ECDHE with the same AEADs |
-| Signatures | ECDSA P-256/P-384, Ed25519, RSA-PSS, RSA PKCS#1 v1.5 |
+| QUIC | the TLS 1.3 suites with their RFC 9001 packet and header keys (0.1.16), checked against the RFC's own values |
+| Signatures | ECDSA P-256/P-384, Ed25519, RSA-PSS, RSA PKCS#1 v1.5; ML-DSA-44/65/87: signing with your key, verifying with the switch below |
 
 Signatures are classical by default. ML-DSA certificates are not yet issued by
 public certificate authorities; ML-DSA verification is built in as a standby
 switch (below).
+
+## ML-DSA signing keys (0.1.16)
+
+For services where you hold both ends (your own certificate authority, pinned
+or raw public keys): ML-DSA-44, 65 and 87 (FIPS 204) private keys sign TLS 1.3
+handshakes. `with_single_cert` and `with_client_auth_cert` load them like any
+other key, from PKCS#8 with the seed, or with the seed and the expanded key
+(RFC 9881; what OpenSSL 3.5 writes). A file with the expanded key alone is
+refused. From a seed of your own:
+
+```rust
+use rustls_pq_rustcrypto::sign::mldsa::MlDsa87SigningKey;
+# let seed = [7u8; 32];
+// 32 bytes from a cryptographic random generator; keep them secret.
+let key = MlDsa87SigningKey::from_seed(&seed)?;
+let spki = key.public_key_der(); // what the other end pins
+# let _ = spki;
+# Ok::<(), rustls::Error>(())
+```
+
+The side that **verifies** must have the `mldsa_certs` switch on (below): a
+peer without it does not offer ML-DSA and the handshake fails instead of
+falling back. Nothing changes for classical keys.
 
 ## Standby switches (0.1.3, OFF by default)
 
@@ -96,6 +119,8 @@ Every release runs, in `cargo test`:
 | [Google Wycheproof](https://github.com/C2SP/wycheproof) (via the [`wycheproof`](https://crates.io/crates/wycheproof) crate) | ECDSA P-256/P-384, Ed25519, RSA PKCS#1 v1.5 and PSS (2048–4096), through this provider's own verifiers | 4,726 |
 | Google Wycheproof | X25519, P-256/P-384 ECDH and the X25519MLKEM768 key shares, through this provider's key exchange; exact X25519 and ML-KEM-768 values | 3,105 |
 | Google Wycheproof | HKDF-SHA256/384 through the provider's TLS 1.3 key schedule; AES-GCM and ChaCha20-Poly1305 | 618 |
+| Google Wycheproof | ML-DSA-44/65/87 verify (empty context, as TLS and X.509 use it), through the standby ML-DSA verifiers | 610 |
+| ML-DSA signing (`tests/mldsa_sign.rs`) | keys and certificates written by OpenSSL 3.5, the public key of every Wycheproof signing seed, signatures checked by the verifiers above, TLS 1.3 handshakes with server and client certificates | 3 levels |
 | [NIST ACVP](https://github.com/usnistgov/ACVP-Server) ML-KEM-768 (FIPS 203) | key generation, encapsulation, decapsulation, encapsulation- and decapsulation-key checks (fixture with source commit in `tests/fixtures/acvp_mlkem768.json`) | 80 |
 | Randomized robustness (`tests/robustness.rs`) | random signatures, key shares and TLS records of random length: must never verify, decrypt or panic | 3,000 rounds (more: `ROBUSTNESS_ITERS`) |
 

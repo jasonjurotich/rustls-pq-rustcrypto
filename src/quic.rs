@@ -385,7 +385,7 @@ pub struct KeyBuilder {
 
 impl KeyBuilder {
     /// Construct a new builder for ChaCha20-Poly1305 QUIC keys.
-    pub fn new_chacha20(suite: &'static Tls13CipherSuite) -> Self {
+    pub const fn new_chacha20(suite: &'static Tls13CipherSuite) -> Self {
         Self {
             cipher: HeaderCipher::ChaCha20,
             suite,
@@ -393,7 +393,7 @@ impl KeyBuilder {
     }
 
     /// Construct a new builder for AES-128-GCM QUIC keys.
-    pub fn new_aes128(suite: &'static Tls13CipherSuite) -> Self {
+    pub const fn new_aes128(suite: &'static Tls13CipherSuite) -> Self {
         Self {
             cipher: HeaderCipher::Aes128,
             suite,
@@ -401,7 +401,7 @@ impl KeyBuilder {
     }
 
     /// Construct a new builder for AES-256-GCM QUIC keys.
-    pub fn new_aes256(suite: &'static Tls13CipherSuite) -> Self {
+    pub const fn new_aes256(suite: &'static Tls13CipherSuite) -> Self {
         Self {
             cipher: HeaderCipher::Aes256,
             suite,
