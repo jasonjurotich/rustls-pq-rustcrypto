@@ -128,6 +128,13 @@ All pass. Running Wycheproof found one real gap, fixed in 0.1.2: an all-zero
 X25519 result from a low-order peer key was accepted (RFC 8446 §7.4.2 says the
 handshake MUST abort). These tests are not an audit; see below.
 
+**Timing (side channels):** `tests/timing.rs` checks, dudect-style, that the
+operations using a secret (ML-KEM-768 decapsulation, X25519, ECDSA P-256 and
+Ed25519 signing, the AES-GCM and ChaCha20-Poly1305 tag checks) take the same
+time whatever the secret is. Slow and machine-specific, so not run by default:
+`cargo test --release --test timing -- --ignored --nocapture --test-threads=1`;
+longer: `TIMING_SAMPLES=20000000`. It finds leaks, it cannot prove their absence.
+
 ## ⚠️ What this is not
 
 **No formal audit.** Neither this crate nor the RustCrypto crates it builds on

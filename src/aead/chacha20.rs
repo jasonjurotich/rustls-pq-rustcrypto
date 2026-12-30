@@ -78,13 +78,10 @@ impl Tls12AeadAlgorithm for Chacha20Poly1305 {
         iv: &[u8],
         _explicit: &[u8],
     ) -> Result<ConnectionTrafficSecrets, UnsupportedOperationError> {
-        // This should always be true because KeyBlockShape and the Iv nonce len are in
-        // agreement.
-        debug_assert_eq!(NONCE_LEN, iv.len());
-        Ok(ConnectionTrafficSecrets::Chacha20Poly1305 {
-            key,
-            iv: Iv::new(iv[..].try_into().expect("conversion should succeed")),
-        })
+        // JJIR FIX (0.1.17, Kani pass): this is a public trait method; an IV of
+        // the wrong length was a panic (expect), now an error, as in gcm.rs.
+        let iv: [u8; NONCE_LEN] = iv.try_into().map_err(|_| UnsupportedOperationError)?;
+        Ok(ConnectionTrafficSecrets::Chacha20Poly1305 { key, iv: Iv::new(iv) })
     }
 }
 

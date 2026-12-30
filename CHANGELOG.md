@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.17 (2026-12-30)
+
+- Fix: `extract_keys` of ChaCha20-Poly1305 (a public trait method) panicked
+  on an IV of the wrong length; it now returns an error, as AES-GCM does.
+- Hardening: the hybrid key share split (X25519MLKEM768, SecP256r1MLKEM768)
+  goes through one checked helper that refuses any other length and never
+  panics.
+- New: Kani proof harnesses (`src/**/proofs.rs`, `cfg(kani)`, dev tool only,
+  not compiled into normal builds) for the share split, QUIC header
+  protection and the ML-DSA key parts.
+- New: `tests/timing.rs` (dudect-style, `#[ignore]`). 20M-sample runs on
+  Apple M5 flagged nothing in the fresh-secret tests; open gaps are listed
+  in SECURITY.md. No new dependencies. Not audited.
+
 ## 0.1.16 (2026-12-27)
 
 - New: ML-DSA-44/65/87 (FIPS 204) signing keys, `sign::mldsa`, so a server or

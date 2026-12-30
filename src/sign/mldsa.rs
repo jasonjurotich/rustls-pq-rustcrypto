@@ -168,3 +168,6 @@ level!(
     alg_id::ML_DSA_87,
     "ML-DSA-87 signing key (NIST security category 5, the strongest)."
 );
+
+#[cfg(kani)]
+mod proofs;

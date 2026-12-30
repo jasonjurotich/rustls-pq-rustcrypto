@@ -46,6 +46,15 @@ fn bad_share() -> Error {
     Error::PeerMisbehaved(PeerMisbehaved::InvalidKeyShare)
 }
 
+/// A peer share of exactly `total` bytes, cut at `at` (ML-KEM part first).
+/// Any other length is refused; never panics (proven: pq/proofs.rs, Kani).
+fn split_share(peer: &[u8], total: usize, at: usize) -> Result<(&[u8], &[u8]), Error> {
+    if peer.len() != total || at > total {
+        return Err(bad_share());
+    }
+    Ok(peer.split_at(at))
+}
+
 fn x25519_secret() -> EphemeralSecret {
     EphemeralSecret::random_from_rng(&mut rand_core::UnwrapErr(getrandom::SysRng))
 }
@@ -83,10 +92,7 @@ impl SupportedKxGroup for X25519MlKem768 {
     }
 
     fn start_and_complete(&self, peer: &[u8]) -> Result<CompletedKeyExchange, Error> {
-        if peer.len() != CLIENT_SHARE_LEN {
-            return Err(bad_share());
-        }
-        let (ek_bytes, x_bytes) = peer.split_at(EK_LEN);
+        let (ek_bytes, x_bytes) = split_share(peer, CLIENT_SHARE_LEN, EK_LEN)?;
         let ek_arr = ml_kem::array::Array::try_from(ek_bytes).map_err(|_| bad_share())?;
         let ek = EncapsulationKey768::new(&ek_arr).map_err(|_| bad_share())?;
         let (ct, mut kem_ss) = ek.encapsulate();
@@ -124,10 +130,7 @@ struct Active {
 
 impl ActiveKeyExchange for Active {
     fn complete(self: Box<Self>, peer: &[u8]) -> Result<SharedSecret, Error> {
-        if peer.len() != SERVER_SHARE_LEN {
-            return Err(bad_share());
-        }
-        let (ct, x_bytes) = peer.split_at(CT_LEN);
+        let (ct, x_bytes) = split_share(peer, SERVER_SHARE_LEN, CT_LEN)?;
         let mut kem_ss = self.dk.decapsulate_slice(ct).map_err(|_| bad_share())?;
         let x_ss = x25519_agree(self.x_priv, x_bytes)?;
         let mut secret = Vec::with_capacity(64);
@@ -156,3 +159,6 @@ impl ActiveKeyExchange for Active {
         NamedGroup::X25519MLKEM768
     }
 }
+
+#[cfg(kani)]
+mod proofs;

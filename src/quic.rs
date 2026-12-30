@@ -633,3 +633,6 @@ mod tests {
         assert_eq!(pn, original_pn);
     }
 }
+
+#[cfg(kani)]
+mod proofs;
