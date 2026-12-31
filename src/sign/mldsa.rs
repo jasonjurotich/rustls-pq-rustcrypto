@@ -26,10 +26,8 @@ use rustls::{Error, SignatureAlgorithm, SignatureScheme};
 /// implementations are free to panic on a malformed one.
 fn parts(key: &[u8]) -> der::Result<(&[u8], Option<&[u8]>)> {
     // seed [0] OCTET STRING (SIZE (32))
-    if let [0x80, 0x20, seed @ ..] = key {
-        if seed.len() == 32 {
-            return Ok((seed, None));
-        }
+    if key.len() == 34 && key[..2] == [0x80, 0x20] {
+        return Ok((&key[2..], None));
     }
     // both SEQUENCE { seed OCTET STRING, expandedKey OCTET STRING }
     let mut r = SliceReader::new(key)?;

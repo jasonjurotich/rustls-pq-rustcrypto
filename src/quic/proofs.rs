@@ -25,14 +25,14 @@ fn header_protection_round_trip() {
 
     let mut first = first0;
     let mut pn = pn0;
-    let protect = HeaderProtectionKey::xor_in_place(&mask, &mut first, &mut pn[..len], false);
+    let protect = ok(HeaderProtectionKey::xor_in_place(&mask, &mut first, &mut pn[..len], false));
 
     if len > MAX_PN_LEN {
-        assert!(protect.is_err());
+        assert!(!protect);
         assert!(first == first0 && pn == pn0);
         return;
     }
-    assert!(protect.is_ok());
+    assert!(protect);
     assert!(first & 0x80 == first0 & 0x80);
 
     let pn_len = (first0 & 0x03) as usize + 1;
@@ -42,8 +42,16 @@ fn header_protection_round_trip() {
         }
     }
 
-    let unprotect = HeaderProtectionKey::xor_in_place(&mask, &mut first, &mut pn[..len], true);
-    assert!(unprotect.is_ok());
+    assert!(ok(HeaderProtectionKey::xor_in_place(&mask, &mut first, &mut pn[..len], true)));
     assert!(first == first0);
     assert!(pn == pn0);
+}
+
+/// Whether it succeeded, WITHOUT dropping the rustls `Error`: its drop code
+/// has a loop with no bound (it can hold a Vec), and Kani spun on it for 10
+/// minutes on 2026-12-30. Forgetting it leaks nothing real: a proof only.
+fn ok(r: Result<(), rustls::Error>) -> bool {
+    let ok = r.is_ok();
+    core::mem::forget(r);
+    ok
 }

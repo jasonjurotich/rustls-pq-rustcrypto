@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.18 (2026-12-31)
+
+- Timing, round 2 (`tests/timing_round2.rs`): A/B pairs, fresh-key tests and
+  the deciding ML-KEM test, valid ciphertext vs the same one with ONE bit
+  flipped. Run on x86 (Cloud Run, 2M samples) and Apple M5 (20M samples).
+  **ML-KEM-768, X25519 and Ed25519: no leak seen on either machine.**
+  **P-256 (ECDSA signing and k*G) leaks a little time on Apple Silicon**
+  (in RustCrypto `p256`, not this crate): prefer X25519MLKEM768 and
+  ML-DSA/Ed25519; keep P-256 only for old peers. Details in SECURITY.md.
+- New: learning fuzzers in `fuzz/` (keyload incl. ML-DSA key parts, verify,
+  kx) on the pure-Rust pure-fuzz engine; 1 h each, about 13M inputs, 0
+  crashes.
+- SECURITY.md: NIST's 2027 deadline for curves under 384 bits; the hybrid
+  X25519MLKEM768 stays secure because ML-KEM carries it.
+- Internal: ML-DSA key loading refactor; Cargo.lock updated (rustls-webpki
+  fork, serde_json 1.0.158). No API change.
+
 ## 0.1.17 (2026-12-30)
 
 - Fix: `extract_keys` of ChaCha20-Poly1305 (a public trait method) panicked

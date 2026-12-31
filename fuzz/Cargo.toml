@@ -1,0 +1,15 @@
+# Learning fuzzers with our own engine (pure Rust, never libFuzzer: it is C++).
+# A workspace of its own: the coverage flags must not reach any other build.
+# Build and run: fuzz/README.md.
+[package]
+name = "rustls-pq-rustcrypto-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+pure-fuzz = { git = "https://github.com/jasonjurotich/pure-fuzz", tag = "v0.2.0" }
+rustls-pq-rustcrypto = { path = ".." }
+rustls = { version = "0.23", default-features = false, features = ["std"] }

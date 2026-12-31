@@ -49,10 +49,16 @@ fn bad_share() -> Error {
 /// A peer share of exactly `total` bytes, cut at `at` (ML-KEM part first).
 /// Any other length is refused; never panics (proven: pq/proofs.rs, Kani).
 fn split_share(peer: &[u8], total: usize, at: usize) -> Result<(&[u8], &[u8]), Error> {
+    split_exact(peer, total, at).ok_or_else(bad_share)
+}
+
+/// The logic of `split_share` without rustls' `Error`, so Kani can prove it
+/// (dropping an `Error` pulls in an unbounded loop the solver never finishes).
+fn split_exact(peer: &[u8], total: usize, at: usize) -> Option<(&[u8], &[u8])> {
     if peer.len() != total || at > total {
-        return Err(bad_share());
+        return None;
     }
-    Ok(peer.split_at(at))
+    Some(peer.split_at(at))
 }
 
 fn x25519_secret() -> EphemeralSecret {
